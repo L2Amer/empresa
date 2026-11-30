@@ -65,6 +65,9 @@ public abstract class Empleado {
     @JoinColumn(name = "departamento_id")
     private Departamento departamento;
 
+    @OneToMany(mappedBy = "empleado")
+    private List<Asignacion> asignaciones = new ArrayList<>();
+
     public long getId() {
         return id;
     }
@@ -135,6 +138,14 @@ public abstract class Empleado {
 
     public void setDepartamento(Departamento departamento) {
         this.departamento = departamento;
+    }
+
+    public List<Asignacion> getAsignaciones() {
+        return asignaciones;
+    }
+
+    public void setAsignaciones(List<Asignacion> asignaciones) {
+        this.asignaciones = asignaciones;
     }
 
     

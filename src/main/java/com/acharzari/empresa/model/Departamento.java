@@ -33,6 +33,9 @@ public class Departamento {
 
     @OneToMany(mappedBy = "departamento")
     private List<Empleado> empleados = new ArrayList<>();
+
+    @OneToMany(mappedBy = "departamento")
+    private List<Proyecto> proyectos = new ArrayList<>();
     
     public long getId() {
         return id;
@@ -72,6 +75,14 @@ public class Departamento {
 
     public void setEmpleados(List<Empleado> empleados) {
         this.empleados = empleados;
+    }
+
+    public List<Proyecto> getProyectos() {
+        return proyectos;
+    }
+
+    public void setProyectos(List<Proyecto> proyectos) {
+        this.proyectos = proyectos;
     }
 
     
