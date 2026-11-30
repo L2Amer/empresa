@@ -1,0 +1,23 @@
+En Java tienes EmpleadoFijo extends Empleado. Pero en MySQL/PostgreSQL no existe TABLE empleados_fijos EXTENDS empleados. JPA necesita saber cómo convertir esa jerarquía de clases en tablas reales.
+
+Para eso sirve @Inheritance(strategy = InheritanceType.SINGLE_TABLE) en Empleado.java:
+
+SINGLE_TABLE ("una sola tabla") le dice a JPA: "Mete a TODOS los empleados (fijos, temporales y becarios) en una única tabla llamada empleados."
+Esa única tabla empleados tendrá todas las columnas de Empleado + las de EmpleadoFijo + las de EmpleadoTemporal + las de Becario.
+
+Ahora bien, si están todos mezclados en la misma tabla, cuando Hibernate lea una fila de la base de datos, ¿cómo sabe si esa fila es un EmpleadoFijo, un EmpleadoTemporal o un Becario?
+
+Para eso sirven las otras dos anotaciones:
+
+@DiscriminatorColumn(name = "tipo", discriminatorType = DiscriminatorType.STRING) en Empleado: Crea una columna extra en la tabla empleados llamada tipo (de tipo texto/VARCHAR) que sirve de "etiqueta" para distinguir qué tipo de empleado es cada fila.
+@DiscriminatorValue("FIJO") en EmpleadoFijo.java: Le dice a Hibernate: "Cuando guardes un EmpleadoFijo, pon 'FIJO' en la columna tipo. Cuando leas una fila que tenga tipo = 'FIJO', créame un objeto EmpleadoFijo en Java."
+
+| id | tipo | dni | nombre_completo | salario_anual | numero_pagas | precio_hora | centro_estudios |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `FIJO` | 111A | Ana López | 30000 | 14 | NULL | NULL |
+| 2 | `TEMPORAL` | 222B | Luis Pérez | NULL | NULL | 15.50 | NULL |
+| 3 | `BECARIO` | 333C | Sara Gil | NULL | NULL | NULL | IES Valle |
+
+
+
+Nota: en EmpleadoFijo.java tienes @Table(name = "empleados_fijos"). Con SINGLE_TABLE JPA ignora ese @Table porque todo va a empleados. Solo lo usará cuando cambies Empleado a InheritanceType.JOINED.
