@@ -1,5 +1,6 @@
 package com.acharzari.empresa.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -148,6 +149,9 @@ public abstract class Empleado {
         this.asignaciones = asignaciones;
     }
 
+    /* == METODO ABSTRACTO == */
+
+    public abstract BigDecimal costeMensual();
     
 }
 

@@ -1,6 +1,7 @@
 package com.acharzari.empresa.model;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorValue;
@@ -45,6 +46,16 @@ public class EmpleadoFijo extends Empleado {
 
     public void setVehiculo(VehiculoEmpresa vehiculo) {
         this.vehiculo = vehiculo;
+    }
+
+    @Override
+    public BigDecimal costeMensual() {
+        if (salarioAnual == null || numPagas == null || numPagas == 0) {
+            return BigDecimal.ZERO;
+        }
+
+        return salarioAnual.divide(BigDecimal.valueOf(numPagas), 2, RoundingMode.HALF_UP);
+
     }
 
     

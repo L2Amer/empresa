@@ -85,5 +85,12 @@ public class Departamento {
         this.proyectos = proyectos;
     }
 
-    
+    public BigDecimal costeMensualTotal() {
+        BigDecimal total = BigDecimal.ZERO;
+        for (Empleado e : empleados) {
+            total = total.add(e.costeMensual());
+        }
+
+        return total;
+    }
 }

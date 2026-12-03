@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +23,10 @@ import com.acharzari.empresa.repository.EmpleadoRepository;
 import com.acharzari.empresa.repository.ProyectoRepository;
 import com.acharzari.empresa.repository.VehiculoEmpresaRepository;
 
+// @Component: Spring detecta y gestiona esta clase automáticamente.
 @Component
+// @Order(1): se ejecuta el primero al arrancar, antes que PruebasRunner (@Order(2)).
+@Order(1)
 public class DataLoader implements CommandLineRunner {
 
     private final DepartamentoRepository departamentoRepository;

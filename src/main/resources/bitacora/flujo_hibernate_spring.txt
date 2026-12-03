@@ -1,0 +1,98 @@
+FLUJO DE EJECUCIÓN DE SPRING BOOT + HIBERNATE (JPA)
+====================================================
+
+Cuando pulsas "Run" en EmpresaApplication.java, ocurre todo esto en orden:
+
+1. ARRANQUE DE SPRING BOOT
+   - SpringApplication.run(...) escanea el paquete com.acharzari.empresa y todos sus subpaquetes.
+   - Busca clases marcadas con @Component, @Service, @Repository, @Entity, etc. y las prepara.
+
+2. CONEXIÓN A LA BASE DE DATOS (application.properties)
+   - Lee spring.datasource.url=jdbc:sqlite:empresa.db y abre la conexión con SQLite mediante HikariCP.
+   - Carga el dialecto SQLiteDialect para que Hibernate sepa generar SQL compatible con SQLite.
+
+3. INICIALIZACIÓN DE HIBERNATE Y TABLAS (ddl-auto=update)
+   - Hibernate inspecciona todas tus clases @Entity (Departamento, Empleado, EmpleadoFijo,
+     EmpleadoTemporal, Becario, VehiculoEmpresa, Proyecto, Asignacion).
+   - Compara tus clases Java con las tablas que ya existen en empresa.db:
+     * Si no existen, las crea (CREATE TABLE ...).
+     * Si falta alguna columna nueva, la añade (ALTER TABLE ...).
+   - Crea también los repositorios de Spring Data JPA (DepartamentoRepository, etc.).
+
+4. EJECUCIÓN DE LOS CommandLineRunner (en orden @Order)
+   Una vez que la base de datos y las tablas están listas, Spring busca todas las clases
+   que sean @Component + implements CommandLineRunner y las ejecuta según su @Order:
+
+   4.1) @Order(1) -> DataLoader.run()
+        - Se abre una transacción (@Transactional).
+        - Comprueba departamentoRepository.count() > 0.
+          * Si ya hay datos, sale sin insertar nada.
+          * Si está vacía, crea los objetos Java y llama a repository.save(...).
+        - Hibernate traduce cada save(...) a sentencias INSERT INTO ... (con SINGLE_TABLE,
+          rellena la columna 'tipo' con FIJO / TEMPORAL / BECARIO; en Asignacion copia los IDs
+          al @EmbeddedId gracias a @MapsId).
+        - Al terminar el método run(), Spring hace COMMIT: los datos quedan guardados de verdad
+          en empresa.db y la transacción se cierra.
+
+   4.2) @Order(2) -> PruebasRunner.run()
+        - Llama a departamentoService.mostrarCostesMensuales().
+        - Como ese método tiene @Transactional(readOnly = true), Spring abre una NUEVA
+          sesión/transacción con Hibernate.
+        - departamentoRepository.findAll() lanza un SELECT * FROM departamentos.
+        - Al llamar a d.costeMensualTotal(), se accede a d.getEmpleados() (que es LAZY / perezoso):
+          como la sesión sigue abierta gracias a @Transactional, Hibernate lanza automáticamente
+          otro SELECT sobre la tabla empleados para traer los empleados de ese departamento,
+          instanciando EmpleadoFijo, EmpleadoTemporal o Becario según la columna 'tipo'.
+        - Java ejecuta e.costeMensual() en cada uno (polimorfismo) e imprime el total.
+        - Al salir de mostrarCostesMensuales(), se cierra la transacción de lectura.
+
+5. FIN DE LA APLICACIÓN
+   - Como el proyecto no tiene servidor web (no es spring-boot-starter-web), al terminar todos
+     los CommandLineRunner, Spring cierra el EntityManagerFactory y el pool de conexiones,
+     y el programa finaliza.
+
+
+
+
+
+
+
+
+
+  1. MODELO (@Entity)
+     src/main/java/.../model/NombreClase.java
+     └─ Define la tabla, columnas, relaciones (@ManyToOne, @OneToMany...)
+        y métodos propios de la entidad (ej. costeMensual()).
+            │
+            ▼
+  2. REPOSITORY (interface extends JpaRepository<NombreClase, TipoId>)
+     src/main/java/.../repository/NombreClaseRepository.java
+     └─ Habla directamente con la BD: te da gratis save(), findAll(), findById()
+        y es donde añades tus consultas JPQL (@Query).
+            │
+            ▼
+  3. SERVICE (@Service + @Transactional)
+     src/main/java/.../service/NombreClaseService.java
+     └─ Inyecta uno o varios Repositories. Contiene la lógica de negocio
+        (recorrer listas, calcular totales, combinar métodos de las entidades)
+        manteniendo abierta la sesión de Hibernate.
+            │
+            ▼
+  4. RUNNER (@Component + @Order + implements CommandLineRunner)
+     src/main/java/.../config/DataLoader.java (@Order(1))
+     src/main/java/.../config/PruebasRunner.java (@Order(2))
+     └─ Es lo único que Spring ejecuta automáticamente al arrancar.
+        * DataLoader mete los datos iniciales.
+        * PruebasRunner llama a los métodos del Service para ver resultados.
+
+
+
+Repository (el almacén): solo entra a la base de datos a traer o guardar filas (findAll, save, @Query).
+
+En EmpresaService inyectas por constructor los Repository que necesites.
+
+Por cada ejercicio o funcionalidad creas un método en EmpresaService:
+Con @Transactional(readOnly = true) si solo consulta/lee datos.
+Con @Transactional (sin readOnly) si guarda, modifica o borra datos.
+
+Y en PruebasRunner.java solo llamas a empresaService.loQueSea().

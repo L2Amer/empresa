@@ -32,4 +32,13 @@ public class EmpleadoTemporal extends Empleado {
     public void setFechaFinContrato(LocalDate fechaFinContrato) {
         this.fechaFinContrato = fechaFinContrato;
     }
+
+    @Override
+    public BigDecimal costeMensual() {
+        if (precioHora == null) {
+            return BigDecimal.ZERO;
+        }
+
+        return precioHora.multiply(BigDecimal.valueOf(160));
+    }
 }
