@@ -1,5 +1,7 @@
 package com.acharzari.empresa.config;
 
+import java.time.LocalDate;
+
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -21,7 +23,19 @@ public class PruebasRunner implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
+        System.out.println(" \n--- COSTOS MENSUALES --- ");
         empresaService.mostrarCostesMensuales();
+
+        System.out.println(" \n--- EMPLEADOS TEMPORALES CUYO CONTRATO VENCE EN LOS PRÓXIMOS 30 DÍAS --- ");
+        LocalDate hoy = LocalDate.now();
+        LocalDate limite = hoy.plusDays(30);
+        empresaService.mostrarEmpleadosTemporalesProximoVencimiento(hoy, limite);
+
+        System.out.println(" \n--- EMPLEADOS QUE PASAN DE 40h SEMANALES SUMANDO TODAS SUS ASIGNACIONES --- ");
+        empresaService.mostrarEmpleadosMasDe40Horas();
+
+        System.out.println(" \n--- PROYECTOS EN LOS QUE HAY AL MENOS UN BECARIO ASIGNADO --- ");
+        empresaService.mostrarProyectosConBecario();
     }
 
 }
